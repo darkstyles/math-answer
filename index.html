@@ -1,0 +1,545 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="robots" content="noindex, nofollow">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>수학 5-1 정답 확인</title>
+<style>
+  :root { --bg:#f6f7f9; --card:#fff; --ink:#1f2328; --sub:#667085; --line:#d9dde3; --accent:#2563eb; --ok:#15803d; --ok-bg:#e8f6ec; --no:#c2410c; --no-bg:#fdeee6; }
+  @media (prefers-color-scheme: dark) {
+    :root { --bg:#15171a; --card:#1e2125; --ink:#e6e8eb; --sub:#9aa3af; --line:#353a41; --accent:#6ea0ff; --ok:#5fd38a; --ok-bg:#173524; --no:#ff9b6b; --no-bg:#3a2218; }
+  }
+  * { box-sizing: border-box; }
+  body { margin:0; background:var(--bg); color:var(--ink); font:16px/1.6 -apple-system, "Apple SD Gothic Neo", "Malgun Gothic", sans-serif; word-break:keep-all; }
+  main { max-width:720px; margin:0 auto; padding:20px 16px 80px; }
+  h1 { font-size:22px; margin:8px 0 16px; }
+  h2 { font-size:17px; margin:0 0 4px; }
+  .card { background:var(--card); border:1px solid var(--line); border-radius:12px; padding:16px; margin-bottom:16px; }
+  .row { display:flex; gap:8px; align-items:center; flex-wrap:wrap; }
+  .sub { color:var(--sub); font-size:14px; }
+  input[type=text], input[type=number], input[type=password] { font:inherit; color:inherit; background:var(--bg); border:1px solid var(--line); border-radius:8px; padding:8px 10px; min-width:0; }
+  input.page { width:110px; font-size:20px; }
+  input.wide { width:100%; }
+  input.num { width:120px; }
+  input.fr { width:76px; text-align:center; }
+  .frac { display:inline-flex; flex-direction:column; align-items:center; gap:3px; }
+  .frac .bar { width:100%; border-top:2px solid var(--ink); }
+  button { font:inherit; color:inherit; background:var(--card); border:1px solid var(--line); border-radius:8px; padding:8px 14px; cursor:pointer; }
+  button.primary { background:var(--accent); border-color:var(--accent); color:#fff; font-weight:700; }
+  button.on { background:var(--accent); border-color:var(--accent); color:#fff; }
+  .numbers { display:grid; grid-template-columns:repeat(auto-fill, minmax(52px, 1fr)); gap:6px; margin-top:12px; }
+  .numbers button { padding:8px 0; }
+  .numbers button.right { background:var(--ok-bg); border-color:var(--ok); }
+  .numbers button.wrong { background:var(--no-bg); border-color:var(--no); }
+  .numbers button.wait { border-style:dashed; border-color:var(--accent); }
+  .numbers button.current { outline:3px solid var(--accent); }
+  .field { padding:12px 0; border-top:1px solid var(--line); }
+  .field:first-of-type { border-top:none; }
+  .field label { display:block; font-weight:700; margin-bottom:6px; }
+  .mark { font-weight:700; margin-left:8px; }
+  .mark.right { color:var(--ok); } .mark.wrong { color:var(--no); }
+  .result { font-size:20px; font-weight:800; padding:10px 14px; border-radius:10px; margin:12px 0; }
+  .result.right { background:var(--ok-bg); color:var(--ok); } .result.wrong { background:var(--no-bg); color:var(--no); }
+  .keys button { padding:4px 12px; min-width:40px; }
+  .seq { min-height:42px; padding:6px 10px; border:1px dashed var(--line); border-radius:8px; margin-bottom:6px; }
+  .answer { margin-top:12px; }
+  .answer img { display:block; margin-top:6px; max-width:100%; background:#fff; border-radius:8px; border:1px solid var(--line); }
+  .hidden { display:none; }
+</style>
+</head>
+<body>
+<main>
+  <h1>수학 5-1 정답 확인</h1>
+
+  <div class="row" style="margin-bottom:12px">
+    <span id="modeLabel" class="sub"></span>
+    <button id="modeToggle" type="button"></button>
+    <form id="modeForm" class="row hidden">
+      <input id="modePassword" type="password" autocomplete="off" placeholder="비밀번호" aria-label="답지 모드 비밀번호">
+      <button type="submit">확인</button>
+      <button id="modeCancel" type="button">취소</button>
+      <span id="modeError" class="mark wrong"></span>
+    </form>
+  </div>
+
+  <div class="card">
+    <div class="row">
+      <label for="page"><b>문제집 쪽수</b></label>
+      <input id="page" class="page" type="number" min="1" inputmode="numeric" placeholder="예: 16">
+      <span class="sub">쪽</span>
+    </div>
+    <p id="pageHelp" class="sub">쪽수를 입력하면 그 쪽에 있는 문제 번호가 나타납니다.</p>
+    <div id="section" class="hidden">
+      <h2 id="sectionTitle"></h2>
+      <div id="sectionNote" class="sub"></div>
+      <div id="sectionKey" class="sub hidden"></div>
+      <div id="numbers" class="numbers"></div>
+    </div>
+  </div>
+
+  <div id="question" class="card hidden">
+    <h2 id="questionTitle"></h2>
+    <div id="fields"></div>
+    <div class="row" style="margin-top:8px">
+      <button id="check" class="primary">정답 확인</button>
+      <button id="showAnswer" class="hidden">정답 보기</button>
+      <button id="showSolution" class="hidden">해설 보기</button>
+      <button id="next" class="hidden">다음 문제</button>
+    </div>
+    <div id="result"></div>
+    <div id="answer" class="answer hidden"></div>
+    <div id="solution" class="answer hidden"></div>
+  </div>
+</main>
+
+<script src="data/answers.js"></script>
+<script>
+(function () {
+  'use strict';
+  var sections = window.ANSWER_DATA.books[0].sections;
+  var $ = function (id) { return document.getElementById(id); };
+  var current = { section: null, question: null, controls: [], wrong: false, done: null };
+
+  /* ---------- 저장: 브라우저에만 남기며, 저장에 실패해도 화면은 그대로 동작한다 ---------- */
+  /* 기록 한 건: { pages: 쪽수, no: 문제 번호, inputs: 칸별 입력 내용, marks: 칸별 채점 결과(true/false/null),
+     ok: 문제 전체 결과(true 정답, false 오답, null 답지 모드 채점 대기), at: 확인한 시각 }
+     열쇠는 "묶음의 첫 쪽-문제 번호"이다. 예: "16-3" */
+  var WORK_KEY = 'math51-work';
+  var work = {};
+  try { work = JSON.parse(localStorage.getItem(WORK_KEY) || '{}') || {}; } catch (e) { work = {}; }
+  function isSelf(c) { return c.field.type === 'self'; }
+  /* 풀이 모드에서 확인한 내용을 저장한다. 답지 모드에서는 보호자가 직접 채점하는 문제(그리기, 서술형)만 저장해서
+     학생의 풀이 기록이 답지 모드의 조작으로 바뀌지 않게 한다. */
+  function record() {
+    var sec = current.section, q = current.question, cs = current.controls;
+    if (answerMode && !cs.some(isSelf)) return;
+    var pending = cs.some(function (c) { return c.ok == null; });
+    work[keyOf(sec, q)] = {
+      pages: sec.first === sec.last ? String(sec.first) : sec.first + '-' + sec.last, no: q.no,
+      inputs: cs.map(function (c) { return c.read(); }), marks: cs.map(function (c) { return c.ok; }),
+      ok: pending ? null : cs.every(function (c) { return c.ok === true; }), at: Date.now()
+    };
+    try { localStorage.setItem(WORK_KEY, JSON.stringify(work)); } catch (e) { /* 저장하지 못해도 계속 쓴다 */ }
+  }
+  /* ---------- 답지 모드: 켜져 있을 때만 틀린 문제의 "정답 보기" 버튼이 나타난다 ----------
+     비밀번호는 아래 한 줄의 따옴표 안 값을 바꾸면 된다. 이 파일을 여는 사람은 값을 볼 수 있으므로
+     다른 곳에서 쓰는 비밀번호는 적지 않는다. 탭을 닫으면 풀이 모드로 돌아간다. */
+  var ANSWER_MODE_PASSWORD = 'codnjs0830';
+  var answerMode = false;
+  try { answerMode = sessionStorage.getItem('math51-answer-mode') === 'on'; } catch (e) { answerMode = false; }
+  function drawMode() {
+    $('modeLabel').textContent = answerMode ? '답지 모드입니다. 틀린 문제의 정답을 볼 수 있습니다.' : '풀이 모드입니다.';
+    $('modeToggle').textContent = answerMode ? '풀이 모드로 돌아가기' : '답지 모드로 바꾸기';
+    $('modeToggle').className = ''; $('modeForm').className = 'row hidden';
+    $('modePassword').value = ''; $('modeError').textContent = '';
+    drawSectionKey();
+    $('showAnswer').className = answerMode && current.wrong ? '' : 'hidden';
+    if (!answerMode && current.wrong) { $('answer').className = 'answer hidden'; $('answer').innerHTML = ''; }
+    drawSolutionButton();
+  }
+  function setMode(on) {
+    answerMode = on;
+    try { sessionStorage.setItem('math51-answer-mode', on ? 'on' : 'off'); } catch (e) { /* 저장하지 못해도 계속 쓴다 */ }
+    drawMode();
+    /* 풀이 모드로 돌아가면 열려 있던 모범 답안과 해설을 닫고 문제를 처음 상태로 되돌린다. */
+    if (!on && current.question) openQuestion(current.question);
+    /* 답지 모드로 바꾸면, 열려 있는 그리기·서술형 문제에 모범 답안과 채점 버튼을 바로 보여 준다. */
+    if (on && current.question && current.controls.some(isSelf)) check();
+  }
+  $('modeToggle').addEventListener('click', function () {
+    if (answerMode) { setMode(false); return; }
+    $('modeToggle').className = 'hidden'; $('modeForm').className = 'row'; $('modePassword').focus();
+  });
+  $('modeCancel').addEventListener('click', drawMode);
+  $('modeForm').addEventListener('submit', function (e) {
+    e.preventDefault();
+    if ($('modePassword').value === ANSWER_MODE_PASSWORD) { setMode(true); return; }
+    $('modeError').textContent = '비밀번호가 맞지 않습니다.'; $('modePassword').value = ''; $('modePassword').focus();
+  });
+
+  function keyOf(sec, q) { return sec.first + '-' + q.no; }
+
+  /* ---------- 입력 값을 비교하기 쉬운 모양으로 통일한다 ---------- */
+  function norm(text) {
+    return String(text).replace(/\s+/g, '').replace(/◯/g, '○')
+      .replace(/[xX*✕]/g, '×').replace(/[\/:]/g, '÷').replace(/[−–—]/g, '-')
+      .replace(/[（]/g, '(').replace(/[）]/g, ')');
+  }
+  function onlyNumber(text) { return norm(text).replace(/,/g, '').replace(/[^\d.]/g, ''); }
+
+  /* ---------- 사칙연산 식을 분수로 정확하게 계산한다 (0.1+0.2 같은 오차를 피한다) ---------- */
+  function gcd(a, b) { return b ? gcd(b, a % b) : Math.abs(a); }
+  function frac(n, d) { if (d < 0) { n = -n; d = -d; } var g = gcd(n, d) || 1; return { n: n / g, d: d / g }; }
+  function calc(expr) {
+    var s = norm(expr), i = 0;
+    function number() {
+      if (s[i] === '(') { i++; var v = sum(); if (s[i] !== ')') throw new Error('괄호'); i++; return v; }
+      var m = /^\d+/.exec(s.slice(i));
+      if (!m) throw new Error('수');
+      i += m[0].length; return frac(parseInt(m[0], 10), 1);
+    }
+    function product() {
+      var v = number();
+      while (s[i] === '×' || s[i] === '÷') {
+        var op = s[i++], r = number();
+        if (op === '÷' && r.n === 0) throw new Error('0으로 나눔');
+        v = op === '×' ? frac(v.n * r.n, v.d * r.d) : frac(v.n * r.d, v.d * r.n);
+      }
+      return v;
+    }
+    function sum() {
+      var v = product();
+      while (s[i] === '+' || s[i] === '-') {
+        var op = s[i++], r = product();
+        v = frac(op === '+' ? v.n * r.d + r.n * v.d : v.n * r.d - r.n * v.d, v.d * r.d);
+      }
+      return v;
+    }
+    var out = sum();
+    if (i !== s.length) throw new Error('식');
+    return out;
+  }
+  function sameValue(expr, value) {
+    try { var v = calc(expr), w = calc(value); return v.n === w.n && v.d === w.d; } catch (e) { return false; }
+  }
+
+  /* ---------- 유형별 채점 ---------- */
+  var graders = {
+    n: function (f, v) { return v !== '' && Number(onlyNumber(v)) === Number(f.value) && onlyNumber(v) !== ''; },
+    lo: function (f, v) {
+      var got = norm(v.replace(/[,\s]+/g, ',')).split(',').filter(Boolean);
+      return got.length === f.values.length && got.every(function (x, k) { return x === norm(f.values[k]); });
+    },
+    /* 순서와 상관없이 같은 값들을 모두 썼는지 본다. */
+    ls: function (f, v) {
+      var got = norm(v.replace(/[,\s]+/g, ',')).split(',').filter(Boolean).sort(), want = f.values.map(norm).sort();
+      return got.length === want.length && got.every(function (x, k) { return x === want[k]; });
+    },
+    /* 분수: f는 답지와 같은 모양(기약분수, 대분수 등)이어야 하고, fv는 값이 같으면 정답이다. v = [자연수, 분자, 분모] */
+    f: function (f, v) {
+      var num = function (t) { return String(parseInt(t || '0', 10)); };
+      return v[1] !== '' && v[2] !== '' && num(v[0]) === num(f.whole) && num(v[1]) === num(f.num) && num(v[2]) === num(f.den);
+    },
+    fv: function (f, v) {
+      var int = function (t) { return parseInt(t || '0', 10); };
+      if (v[0] === '' && v[1] === '') return false;
+      var d = v[1] === '' ? 1 : int(v[2]), want = frac(int(f.whole) * int(f.den) + int(f.num), int(f.den));
+      if (!d) return false;
+      var got = frac(int(v[0]) * d + (v[1] === '' ? 0 : int(v[1])), d);
+      return got.n === want.n && got.d === want.d;
+    },
+    c: function (f, v) { return v === f.answer; },
+    /* 대응 관계 식: 두 기호에 수를 넣어 보아 등식이 성립하는지 확인한다. 식의 모양은 달라도 된다. */
+    rel: function (f, v) {
+      var parts = norm(v).split('=');
+      if (parts.length !== 2 || norm(v).indexOf(f.from) < 0 || norm(v).indexOf(f.to) < 0) return false;
+      var put = function (t, a, b) { return t.split(f.from).join('(' + a + ')').split(f.to).join('(' + b + ')'); };
+      var holds = function (a, b) { var l = calc(put(parts[0], a, b)), r = calc(put(parts[1], a, b)); return l.n === r.n && l.d === r.d; };
+      try {
+        return [11, 12, 14, 17].every(function (a) {   // 뺄셈 관계에서도 음수가 나오지 않도록 10보다 큰 수를 넣는다.
+          var b = calc(f.rule.split(f.from).join('(' + a + ')'));
+          return holds(a, '(' + b.n + '÷' + b.d + ')') && !holds(a, '(' + (b.n + b.d) + '÷' + b.d + ')');
+        });
+      } catch (e) { return false; }
+    },
+    cm: function (f, v) { return v.length === f.answer.length && f.answer.every(function (a) { return v.indexOf(a) >= 0; }); },
+    seq: function (f, v) { return v.length === f.answer.length && v.every(function (x, k) { return x === f.answer[k]; }); },
+    e: function (f, v) {
+      var parts = norm(v).split('=');
+      if (!/[+\-×÷]/.test(parts[0])) return false;               // 수 하나만 쓰면 식으로 보지 않는다.
+      /* 답지에 결과 없이 식만 실린 답(예: 2×2×3)은 같은 수들로 이루어진 식이어야 한다. 순서는 달라도 된다. */
+      if (f.bare) {
+        var nums = function (t) { return (t.match(/\d+/g) || []).sort().join(','); };
+        if (nums(parts[0]) !== nums(norm(f.expr))) return false;
+      }
+      return parts.every(function (p) { return sameValue(p, f.value); });
+    },
+    ep: function (f, v) {
+      var parts = norm(v).split('='), strip = function (t) { return t.replace(/[()]/g, ''); };
+      return strip(parts[0]) === strip(norm(f.expr)) && parts.every(function (p) { return sameValue(p, f.value); });
+    },
+    x: function (f, v) { return [f.text].concat(f.alts || []).some(function (a) { return norm(v) === norm(a); }); },
+    t: function (f, v) { return [f.text].concat(f.alts || []).some(function (a) { return norm(v) === norm(a); }); },
+    st: function (f, v) {
+      return f.lines.every(function (line, k) { return norm(v[k] || '').replace(/^=/, '') === norm(line); });
+    }
+  };
+
+  /* ---------- 유형별 입력 칸 ---------- */
+  function el(tag, props, children) {
+    var node = document.createElement(tag);
+    Object.keys(props || {}).forEach(function (k) { node[k] = props[k]; });
+    (children || []).forEach(function (c) { node.appendChild(typeof c === 'string' ? document.createTextNode(c) : c); });
+    return node;
+  }
+  function keypad(input, keys) {
+    var box = el('div', { className: 'row keys' });
+    keys.forEach(function (k) {
+      var b = el('button', { type: 'button', textContent: k });
+      b.onclick = function () {
+        var at = input.selectionStart == null ? input.value.length : input.selectionStart;
+        input.value = input.value.slice(0, at) + k + input.value.slice(input.selectionEnd == null ? at : input.selectionEnd);
+        input.focus(); input.setSelectionRange(at + k.length, at + k.length);
+      };
+      box.appendChild(b);
+    });
+    return box;
+  }
+  var EXPR_KEYS = ['+', '-', '×', '÷', '(', ')', '='];
+  var HINTS = {
+    lo: '답을 쉼표(,)로 구분해 순서대로 입력합니다. 예: 4, 6, 12',
+    ls: '답을 쉼표(,)로 구분해 모두 입력합니다. 순서는 상관없습니다. 예: 1, 2, 4, 8',
+    f: '자연수 부분이 없으면 첫 칸은 비워 둡니다. 답지와 같은 모양(기약분수, 대분수 등)으로 입력합니다.',
+    fv: '자연수 부분이 없으면 첫 칸은 비워 둡니다. 값이 같으면 정답으로 처리합니다.',
+    e: '식을 입력합니다. 계산 결과가 맞으면 정답으로 처리합니다. "=결과"는 써도 되고 쓰지 않아도 됩니다.',
+    ep: '( )를 넣은 식 전체를 입력합니다.',
+    st: '등호(=) 뒤에 쓰는 식을 한 줄씩 입력합니다.',
+    cm: '알맞은 것을 모두 고릅니다.',
+    rel: '두 기호 사이의 관계를 식으로 입력합니다. 관계가 같으면 식의 모양이 달라도 정답으로 처리합니다.',
+    seq: '순서대로 누릅니다.'
+  };
+  function buildControl(f) {
+    var wrap = el('div', { className: 'field' });
+    var mark = el('span', { className: 'mark' });
+    wrap.appendChild(el('label', {}, [f.label || '답', mark]));
+    var read, write = function () {};
+    if (f.type === 'n') {
+      var n = el('input', { type: 'text', className: 'num', inputMode: 'decimal', autocomplete: 'off' });
+      wrap.appendChild(el('div', { className: 'row' }, [n, el('span', {}, [f.unit || ''])]));
+      read = function () { return n.value.trim(); };
+      write = function (v) { n.value = v; };
+    } else if (f.type === 'f' || f.type === 'fv') {
+      var mk = function (label) { return el('input', { type: 'text', className: 'fr', inputMode: 'numeric', autocomplete: 'off', placeholder: label }); };
+      var fw = mk('자연수'), fn = mk('분자'), fd = mk('분모');
+      fn.setAttribute('aria-label', '분자'); fd.setAttribute('aria-label', '분모'); fw.setAttribute('aria-label', '자연수 부분');
+      wrap.appendChild(el('div', { className: 'row' }, [fw, el('div', { className: 'frac' }, [fn, el('div', { className: 'bar' }), fd]), el('span', {}, [f.unit || ''])]));
+      read = function () { return [fw.value.trim(), fn.value.trim(), fd.value.trim()]; };
+      write = function (v) { fw.value = v[0] || ''; fn.value = v[1] || ''; fd.value = v[2] || ''; };
+    } else if (f.type === 'c') {
+      var chosen = null, row = el('div', { className: 'row' });
+      f.options.forEach(function (o) {
+        var b = el('button', { type: 'button', textContent: o });
+        b.onclick = function () { choose(o); };
+        row.appendChild(b);
+      });
+      var choose = function (o) { chosen = o; Array.prototype.forEach.call(row.children, function (c) { c.className = c.textContent === o ? 'on' : ''; }); };
+      wrap.appendChild(row);
+      read = function () { return chosen; };
+      write = choose;
+    } else if (f.type === 'cm') {
+      var many = [], mrow = el('div', { className: 'row' });
+      var paint = function () { Array.prototype.forEach.call(mrow.children, function (c) { c.className = many.indexOf(c.textContent) >= 0 ? 'on' : ''; }); };
+      f.options.forEach(function (o) {
+        var b = el('button', { type: 'button', textContent: o });
+        b.onclick = function () { var at = many.indexOf(o); if (at >= 0) many.splice(at, 1); else many.push(o); paint(); };
+        mrow.appendChild(b);
+      });
+      wrap.appendChild(mrow);
+      read = function () { return many.slice(); };
+      write = function (v) { many = v.slice(); paint(); };
+    } else if (f.type === 'seq') {
+      var picked = [], view = el('div', { className: 'seq' }), bar = el('div', { className: 'row' });
+      var draw = function () { view.textContent = picked.join(' , '); };
+      f.options.forEach(function (o) {
+        var b = el('button', { type: 'button', textContent: o });
+        b.onclick = function () { picked.push(o); draw(); };
+        bar.appendChild(b);
+      });
+      var undo = el('button', { type: 'button', textContent: '지우기' });
+      undo.onclick = function () { picked.pop(); draw(); };
+      bar.appendChild(undo);
+      wrap.appendChild(view); wrap.appendChild(bar);
+      read = function () { return picked.slice(); };
+      write = function (v) { picked = v.slice(); draw(); };
+    } else if (f.type === 'st') {
+      var inputs = f.lines.map(function () { return el('input', { type: 'text', className: 'wide', autocomplete: 'off' }); });
+      inputs.forEach(function (inp) {
+        wrap.appendChild(el('div', { className: 'row', style: 'margin-bottom:6px;flex-wrap:nowrap' }, [el('span', {}, ['=']), inp]));
+      });
+      var focused = inputs[0];
+      inputs.forEach(function (inp) { inp.onfocus = function () { focused = inp; }; });
+      var proxy = { get value() { return focused.value; }, set value(v) { focused.value = v; },
+        get selectionStart() { return focused.selectionStart; }, get selectionEnd() { return focused.selectionEnd; },
+        focus: function () { focused.focus(); }, setSelectionRange: function (a, b) { focused.setSelectionRange(a, b); } };
+      wrap.appendChild(keypad(proxy, EXPR_KEYS));
+      read = function () { return inputs.map(function (inp) { return inp.value; }); };
+      write = function (v) { inputs.forEach(function (inp, k) { inp.value = v[k] || ''; }); };
+    } else if (f.type === 'self') {
+      wrap.appendChild(el('div', { className: 'sub' }, ['이 답은 자동으로 채점할 수 없습니다. 문제집에 답을 쓰거나 그린 뒤, 답지 모드에서 모범 답안과 비교해 채점합니다.']));
+      read = function () { return null; };
+    } else {
+      var t = el('input', { type: 'text', className: 'wide', autocomplete: 'off' });
+      wrap.appendChild(t);
+      /* 답에 □, △ 같은 기호가 들어 있으면 그 기호를 누를 수 있는 버튼을 함께 보여 준다. */
+      var symbols = ((f.type === 'rel' ? f.to + f.rule : [f.text].concat(f.alts || []).join('')).match(/[□△○◇☆◎♡♤◆■●▲★]/g) || []).filter(function (c, k, all) { return all.indexOf(c) === k; });
+      if (f.type === 'e' || f.type === 'ep' || f.type === 'x' || f.type === 'rel') wrap.appendChild(keypad(t, symbols.concat(EXPR_KEYS)));
+      read = function () { return t.value.trim(); };
+      write = function (v) { t.value = v; };
+    }
+    var fractionNote = (f.type === 'lo' || f.type === 'ls') && f.values.some(function (x) { return x.indexOf('/') >= 0; }) ? ' 분수는 2/5처럼 분자/분모 모양으로 입력합니다.' : '';
+    if (HINTS[f.type]) wrap.appendChild(el('div', { className: 'sub' }, [HINTS[f.type] + fractionNote]));
+    return { field: f, node: wrap, mark: mark, read: read, write: write, self: null };
+  }
+
+  /* ---------- 화면 흐름 ---------- */
+  function findSection(page) {
+    return sections.filter(function (s) { return s.first <= page && page <= s.last; })[0] || null;
+  }
+  function drawNumbers() {
+    var sec = current.section, box = $('numbers');
+    box.innerHTML = '';
+    sec.questions.forEach(function (q) {
+      var rec = work[keyOf(sec, q)], state = rec ? rec.ok : undefined;
+      var b = el('button', { type: 'button', textContent: q.no });
+      b.className = (state === true ? 'right ' : state === false ? 'wrong ' : state === null ? 'wait ' : '') + (q === current.question ? 'current' : '');
+      b.onclick = function () { openQuestion(q); };
+      box.appendChild(b);
+    });
+  }
+  /* 답지 모드에서만 이 묶음의 정답과 해설이 답지 몇 쪽에 있는지 보여 준다. */
+  function pageRange(pages) { return pages.length > 1 ? pages[0] + '-' + pages[pages.length - 1] : String(pages[0]); }
+  function drawSectionKey() {
+    var sec = current.section, box = $('sectionKey');
+    if (!sec || !answerMode) { box.className = 'sub hidden'; return; }
+    box.textContent = '정답: 답지 ' + pageRange(sec.answerPages) + '쪽' + (sec.solutionPages.length ? ' / 해설: 답지 ' + pageRange(sec.solutionPages) + '쪽' : '');
+    box.className = 'sub';
+  }
+  function openPage() {
+    var page = parseInt($('page').value, 10), sec = findSection(page);
+    current.section = sec; current.question = null;
+    $('question').className = 'card hidden';
+    if (!sec) {
+      $('section').className = 'hidden'; drawSectionKey();
+      $('pageHelp').textContent = isNaN(page) ? '쪽수를 입력하면 그 쪽에 있는 문제 번호가 나타납니다.'
+        : page + '쪽에 해당하는 정답이 없습니다. 문제가 실린 쪽수(' + sections[0].first + '-' + sections[sections.length - 1].last + '쪽)를 입력해 주세요.';
+      return;
+    }
+    $('pageHelp').textContent = '';
+    $('section').className = '';
+    $('sectionTitle').textContent = sec.title;
+    $('sectionNote').textContent = sec.first === sec.last ? sec.first + '쪽' : sec.first + '-' + sec.last + '쪽';
+    drawSectionKey();
+    drawNumbers();
+  }
+  function openQuestion(q) {
+    current.question = q;
+    current.controls = q.fields.map(buildControl);
+    $('question').className = 'card';
+    $('questionTitle').textContent = current.section.title + ' ' + q.no + (/^\d+$/.test(q.no) ? '번' : ' 문제');
+    var box = $('fields'); box.innerHTML = '';
+    current.controls.forEach(function (c) { box.appendChild(c.node); });
+    $('result').innerHTML = ''; $('answer').className = 'answer hidden'; $('answer').innerHTML = '';
+    current.wrong = false; current.done = null;
+    $('showAnswer').className = 'hidden'; $('next').className = 'hidden';
+    $('showSolution').textContent = '해설 보기'; drawSolutionButton();
+    drawNumbers();
+    var rec = work[keyOf(current.section, q)];
+    if (rec) restore(rec);
+    var first = box.querySelector('input'); if (first && !rec) first.focus();
+  }
+  function paintMark(c) {
+    if (c.ok == null) { c.mark.textContent = isSelf(c) && !answerMode ? '답지 모드에서 채점합니다' : ''; c.mark.className = 'mark'; return; }
+    c.mark.textContent = c.ok ? '○ 맞음' : '× 틀림';
+    c.mark.className = 'mark ' + (c.ok ? 'right' : 'wrong');
+  }
+  function selfNotice() {
+    if (answerMode || !current.controls.some(function (c) { return isSelf(c) && c.ok == null; })) return;
+    $('result').appendChild(el('div', { className: 'sub', textContent: '자동으로 채점할 수 없는 답이 있습니다. 이 문제는 답지 모드에서 모범 답안과 비교해 채점합니다.' }));
+    $('next').className = '';
+  }
+  /* 저장된 기록을 입력 칸과 채점 표시에 다시 채운다. */
+  function restore(rec) {
+    current.controls.forEach(function (c, i) {
+      if (rec.inputs && rec.inputs[i] != null) c.write(rec.inputs[i]);
+      c.ok = rec.marks && rec.marks[i] != null ? rec.marks[i] : null;
+      paintMark(c);
+    });
+    finish(true);
+    selfNotice();
+    var when = new Date(rec.at).toLocaleString('ko-KR', { month: 'long', day: 'numeric', hour: '2-digit', minute: '2-digit' });
+    $('result').appendChild(el('div', { className: 'sub', textContent: when + '에 확인한 기록입니다. 답을 고쳐서 다시 "정답 확인"을 누르면 기록이 바뀝니다.' }));
+  }
+  function showAnswer() {
+    var q = current.question, box = $('answer');
+    box.innerHTML = '';
+    box.appendChild(el('div', { className: 'sub' }, ['답지에 실린 정답입니다.']));
+    box.appendChild(el('img', { src: q.img, alt: '답지의 정답 그림' }));
+    q.fields.forEach(function (f) {
+      if (f.type === 'self') box.appendChild(el('p', {}, ['모범 답안: ' + f.text]));
+    });
+    box.className = 'answer';
+  }
+  /* 해설 보기: 문제를 맞혔을 때, 또는 답지 모드에서 틀렸을 때 버튼이 나타난다. 해설이 없는 문제에는 나타나지 않는다. */
+  function drawSolutionButton() {
+    var q = current.question;
+    var can = q && q.sol.length && (current.done === 'right' || (current.done === 'wrong' && answerMode));
+    $('showSolution').className = can ? '' : 'hidden';
+    if (!can) hideSolution();
+  }
+  function hideSolution() { $('solution').className = 'answer hidden'; $('solution').innerHTML = ''; }
+  function showSolution() {
+    var box = $('solution');
+    if (box.className === 'answer') { hideSolution(); $('showSolution').textContent = '해설 보기'; return; }
+    box.innerHTML = '';
+    box.appendChild(el('div', { className: 'sub' }, ['답지에 실린 해설입니다.']));
+    current.question.sol.forEach(function (src) { box.appendChild(el('img', { src: src, alt: '답지의 해설 그림' })); });
+    box.className = 'answer';
+    $('showSolution').textContent = '해설 닫기';
+  }
+  function finish(keep) {
+    if (!keep) record();
+    var all = current.controls.every(function (c) { return c.ok === true; });
+    var pending = current.controls.some(function (c) { return c.ok == null; });
+    var res = $('result'); res.innerHTML = '';
+    current.wrong = false; current.done = null;
+    if (pending) { drawSolutionButton(); drawNumbers(); return; }
+    res.appendChild(el('div', { className: 'result ' + (all ? 'right' : 'wrong'), textContent: all ? '정답입니다.' : '틀린 부분이 있습니다. 다시 풀어 보세요.' }));
+    current.wrong = !all; current.done = all ? 'right' : 'wrong';
+    drawSolutionButton();
+    $('showAnswer').className = answerMode && !all ? '' : 'hidden';
+    $('next').className = '';
+    if (all) showAnswer();
+    drawNumbers();
+  }
+  function check() {
+    var needSelf = false;
+    var before = work[keyOf(current.section, current.question)];
+    current.controls.forEach(function (c, i) {
+      if (c.field.type === 'self') {
+        /* 풀이 모드에서는 모범 답안을 보여 주지 않는다. 답을 알려 주게 되기 때문이다.
+           보호자가 답지 모드에서 이미 채점한 결과가 있으면 그 결과를 유지한다. */
+        if (!answerMode) { c.ok = before && before.marks && before.marks[i] != null ? before.marks[i] : null; paintMark(c); return; }
+        needSelf = true; c.ok = null; c.mark.textContent = '';
+        if (!c.self) {
+          var yes = el('button', { type: 'button', textContent: '맞았습니다' }), no = el('button', { type: 'button', textContent: '틀렸습니다' });
+          yes.onclick = function () { c.ok = true; yes.className = 'on'; no.className = ''; finish(); };
+          no.onclick = function () { c.ok = false; no.className = 'on'; yes.className = ''; finish(); };
+          c.self = el('div', { className: 'row', style: 'margin-top:8px' }, [el('span', {}, ['모범 답안과 비교한 결과:']), yes, no]);
+          c.node.appendChild(c.self);
+        }
+        return;
+      }
+      c.ok = !!graders[c.field.type](c.field, c.read());
+      paintMark(c);
+    });
+    if (needSelf) showAnswer();
+    finish();
+    selfNotice();
+  }
+  function nextQuestion() {
+    var list = current.section.questions, at = list.indexOf(current.question);
+    if (at + 1 < list.length) openQuestion(list[at + 1]);
+  }
+
+  drawMode();
+  $('page').addEventListener('input', openPage);
+  $('check').addEventListener('click', check);
+  $('showAnswer').addEventListener('click', showAnswer);
+  $('showSolution').addEventListener('click', showSolution);
+  $('next').addEventListener('click', nextQuestion);
+  $('fields').addEventListener('keydown', function (e) { if (e.key === 'Enter') check(); });
+})();
+</script>
+</body>
+</html>
